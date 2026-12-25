@@ -1,0 +1,11 @@
+{
+  "name": "customlol",
+  "private": true,
+  "type": "module",
+  "description": "Registro de partidas personalizadas de LoL entre amigos",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "jose": "^6.3.1"
+  }
+}

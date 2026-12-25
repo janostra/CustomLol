@@ -1,0 +1,33 @@
+rules_version = '2';
+// Reglas de Firestore para CustomLol.
+// Antes de publicarlas, reemplazá TU_EMAIL@gmail.com por el email de Google del dueño.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isOwner() {
+      return signedIn() && request.auth.token.email.lower() == 'tu_email@gmail.com';
+    }
+    function isEditor() {
+      return isOwner() || (signedIn() &&
+        exists(/databases/$(database)/documents/config/access) &&
+        request.auth.token.email.lower() in get(/databases/$(database)/documents/config/access).data.editors);
+    }
+
+    // Cualquiera con el link puede ver; solo el dueño y los editores pueden cargar o cambiar.
+    match /players/{id} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+    match /matches/{id} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+    // Lista de editores: la ve cualquiera que haya ingresado; solo el dueño la cambia.
+    match /config/access {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+  }
+}

@@ -1,5 +1,5 @@
 <title>Customs del grupo</title>
-<meta name="claude:search" content="Registro de partidas personalizadas de League of Legends entre amigos, con equipos que cambian en cada partida. Se cargan partidas a mano o leyendo una captura de la pantalla de resultados, y la app calcula estadísticas por jugador: porcentaje de victorias, KDA, campeones, roles, rachas, rivales de línea y compañeros. Interfaz oscura con dorado estilo hextech, ranking con podio, historial de partidas y fichas de jugadores.">
+<meta name="claude:search" content="Registro de partidas personalizadas de League of Legends entre amigos, con equipos que cambian en cada partida. Se cargan partidas a mano o leyendo una captura de la pantalla de resultados, y la app calcula estadísticas por jugador: porcentaje de victorias, KDA, campeones, roles, rachas, rivales de línea y compañeros. Interfaz oscura con dorado estilo hextech, ranking con podio, puntuación de 0 a 100 por jugador, historial de partidas y fichas de jugadores.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -58,6 +58,9 @@ tr.click{cursor:pointer}tr.click:hover td{background:#182c48}
 .bar{display:grid;grid-template-columns:7em 1fr 6.5em;gap:10px;align-items:center;font-size:14px}
 .bar .t{height:10px;background:#1b2d48;border-radius:5px;overflow:hidden}
 .bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.sbar{display:flex;align-items:center;gap:10px;min-width:150px}.sbar b{font-size:20px;width:2em;color:var(--gold2)}.sbar .t{flex:1;height:8px;background:#1b2d48;border-radius:4px;overflow:hidden}.sbar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--gold))}
+.form{display:inline-flex;gap:3px}.form i{width:18px;height:18px;border-radius:3px;font-style:normal;font-size:11px;line-height:18px;text-align:center;color:#06101e;font-weight:700}.form .w{background:var(--ok)}.form .l{background:var(--red)}
+.up{color:var(--ok)}.down{color:#ff8a8a}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:22px}
 .pod{background:linear-gradient(180deg,#1b3150,#11203a);border:1px solid var(--line);border-radius:10px 10px 4px 4px;padding:16px 12px;text-align:center;cursor:pointer}
 .pod:hover{border-color:var(--gold)}
@@ -126,6 +129,7 @@ input:focus,select:focus{border-color:var(--teal);outline:none}
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab on" data-tab="ranking" type="button">Ranking</button>
+      <button class="tab" data-tab="puntos" type="button">Puntuación</button>
       <button class="tab" data-tab="partidas" type="button">Partidas</button>
       <button class="tab" data-tab="jugadores" type="button">Jugadores</button>
     </nav>
@@ -202,6 +206,7 @@ function render(){
   let html='';
   if(S.pid)html=vPlayer(S.pid);
   else if(S.tab==='ranking')html=vRanking();
+  else if(S.tab==='puntos')html=vScores();
   else if(S.tab==='partidas')html=vMatches();
   else html=vPlayers();
   main.innerHTML=note+ro+html;
@@ -255,6 +260,7 @@ function vPlayer(id){
     <div class="tile"><b>${s.g}</b><span>Partidas jugadas</span></div>
     <div class="tile"><b>${s.cur?`${s.cur.n} ${s.cur.win?'V':'D'}`:'—'}</b><span>Racha actual · mejor: ${s.best} V</span></div>
     <div class="tile"><b><span class="star">★</span> ${s.mvp}</b><span>Veces MVP</span></div>
+    ${(()=>{const x=scoreMap(M)[id];return x?`<div class="tile"><b>${x.sc}</b><span>Puntaje (50 = promedio)</span></div>`:''})()}
   </div>
   <div class="grid g4" style="margin-bottom:16px">
     ${F_STATS.map(([f,t])=>`<div class="tile"><b>${fmt(avg(s.sum[f]))}</b><span>${t} promedio</span></div>`).join('')}
@@ -282,6 +288,51 @@ function detailTable(m){
   const rows=[...(m.players||[])].sort((a,b)=>(a.team===b.team?0:a.team==='blue'?-1:1)||R.indexOf(a.role)-R.indexOf(b.role));
   return `<div class="scroll" style="padding:0 16px 12px"><table class="stack"><thead><tr><th>Equipo</th><th>Jugador</th><th>Campeón</th><th>Rol</th><th class="num">K/D/A</th><th class="num">CS</th><th class="num">Oro</th><th class="num">Daño</th><th class="num">Visión</th></tr></thead><tbody>
   ${rows.map(r=>`<tr><td><span class="pill ${r.team==='blue'?'b':'r'}">${r.team==='blue'?'Azul':'Rojo'}</span></td><td>${esc(pname(r.pid))}</td><td>${esc(r.champ||'—')}</td><td>${RN[r.role]||'—'}</td><td class="num">${r.k}/${r.d}/${r.a}</td><td class="num">${fmt(r.cs)}</td><td class="num">${fmt(r.gold)}</td><td class="num">${fmt(r.dmg)}</td><td class="num">${fmt(r.vis)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* ---------- puntuación ---------- */
+function scoreMap(list){
+  const rb={},per={};
+  for(const m of list){
+    const tk={blue:0,red:0};for(const r of m.players||[])tk[r.team]+=r.k;
+    for(const r of m.players||[]){
+      const kp=(r.k+r.a)/Math.max(1,tk[r.team]),kd=Math.min(10,(r.k+r.a)/Math.max(1,r.d)),role=r.role||'x';
+      const b=rb[role]||(rb[role]={kp:0,kd:0,n:0});b.kp+=kp;b.kd+=kd;b.n++;
+      (per[r.pid]||(per[r.pid]=[])).push({role,kp,kd,win:r.team===m.winner});
+    }
+  }
+  const out={};
+  for(const[pid,arr]of Object.entries(per)){
+    let w=0,rkp=0,rkd=0;
+    for(const x of arr){const b=rb[x.role];w+=x.win?1:0;rkp+=x.kp/((b.kp/b.n)||1);rkd+=x.kd/((b.kd/b.n)||1)}
+    const g=arr.length;rkp/=g;rkd/=g;
+    const wr=(w+2)/(g+4),raw=.4*(wr-.5)/.2+.3*(rkd-1)/.5+.3*(rkp-1)/.25,conf=g/(g+5);
+    out[pid]={sc:Math.round(Math.max(0,Math.min(100,50+25*raw*conf))),g,w,rkp,rkd};
+  }
+  return out;
+}
+const pdiff=x=>{const v=Math.round((x-1)*100);return `<span class="${v>=0?'up':'down'}">${v>=0?'+':''}${v}%</span>`};
+function vScores(){
+  if(!M.length)return emptyState();
+  const sorted=[...M].sort(byDate),now=scoreMap(sorted),last=sorted[sorted.length-1];
+  const prev=sorted.length>1?scoreMap(sorted.slice(0,-1)):{};
+  const inLast=new Set((last.players||[]).map(r=>r.pid));
+  const form={};for(const m of sorted)for(const r of m.players||[])(form[r.pid]||(form[r.pid]=[])).push(r.team===m.winner);
+  let rows=P.filter(p=>now[p.id]).map(p=>({p,s:now[p.id]}));
+  const few=rows.filter(x=>x.s.g<7).length;
+  if(!S.showFew)rows=rows.filter(x=>x.s.g>=7);
+  rows.sort((a,b)=>b.s.sc-a.s.sc||b.s.g-a.s.g);
+  const delta=id=>{if(!inLast.has(id))return'<span class="muted">—</span>';const d=now[id].sc-(prev[id]?.sc??50);return d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="down">▼ ${-d}</span>`:'<span class="muted">=</span>'};
+  return `<div class="card" style="margin-bottom:18px"><h2>Puntuación</h2>
+  <p style="margin:0 0 8px">Un puntaje de 0 a 100 por jugador, donde <b>50 es el promedio del grupo</b>. Se recalcula solo cada vez que alguien carga o corrige una partida.</p>
+  <p class="muted small" style="margin:0">Combina 40% victorias, 30% KDA y 30% participación en kills; KDA y participación se comparan con el promedio de su rol. Con pocas partidas, el puntaje se acerca a 50 hasta que haya más datos.</p></div>
+  <div class="card"><div class="hrow" style="margin-bottom:10px"><span class="muted small">Cambio: cuánto se movió el puntaje con la última partida cargada (${fdate(last.date)}).</span>
+  ${few?`<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="fewChk" style="width:20px;min-height:20px"${S.showFew?' checked':''}> Mostrar jugadores con menos de 7 partidas (${few})</label>`:''}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Jugador</th><th>Puntaje</th><th class="num">Cambio</th><th class="num">% Vict.</th><th class="num">KDA vs rol</th><th class="num">Particip. vs rol</th><th>Últimas 5</th><th class="num">Partidas</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr class="click" data-act="player" data-id="${esc(x.p.id)}"><td>${i+1}</td><td><b>${esc(x.p.name)}</b>${x.s.g<7?' <span class="pill">pocas partidas</span>':''}</td>
+  <td><div class="sbar"><b>${x.s.sc}</b><span class="t"><i style="width:${x.s.sc}%"></i></span></div></td>
+  <td class="num">${delta(x.p.id)}</td><td class="num wr ${wrCls(x.s.w,x.s.g)}">${pctTxt(x.s.w,x.s.g)}</td><td class="num">${pdiff(x.s.rkd)}</td><td class="num">${pdiff(x.s.rkp)}</td>
+  <td><span class="form">${(form[x.p.id]||[]).slice(-5).map(v=>`<i class="${v?'w':'l'}">${v?'V':'D'}</i>`).join('')}</span></td><td class="num">${x.s.g}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
 }
 function vMatches(){
   if(!M.length)return emptyState();
@@ -473,7 +524,7 @@ main.addEventListener('click',async e=>{
   if(a==='pdel'){if(M.some(m=>(m.players||[]).some(r=>r.pid===id)))return;t.disabled=true;try{await db.collection('players').doc(id).delete()}catch(err){S.pmsg=writeErr(err)}render();return}
 });
 main.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){e.preventDefault();e.target.click()}});
-main.addEventListener('change',e=>{if(e.target.id==='sortSel'){S.sort=e.target.value;render()}});
+main.addEventListener('change',e=>{if(e.target.id==='sortSel'){S.sort=e.target.value;render()}else if(e.target.id==='fewChk'){S.showFew=e.target.checked;render()}});
 main.addEventListener('submit',async e=>{
   if(e.target.id!=='addP')return;e.preventDefault();
   const n=document.getElementById('npName').value,g=document.getElementById('npIgn').value;

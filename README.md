@@ -7,6 +7,7 @@ Registro de partidas personalizadas de League of Legends entre amigos, sin equip
 - **Carga de partidas** a mano o leyendo una captura de la pantalla de resultados (ganador, duración, campeones, roles, K/D/A, CS, oro, daño y visión). Los datos leídos se revisan antes de guardar.
 - **Jugadores guardados**, con sus nombres de invocador para reconocerlos automáticamente en las capturas.
 - **Ranking** con podio, ordenable por % de victorias, KDA, partidas o MVPs.
+- **Puntuación** de 0 a 100 por jugador (50 = promedio del grupo), que combina victorias, KDA y participación en kills comparados con su rol, y se recalcula con cada partida.
 - **Ficha por jugador**: % de victorias, KDA, rachas, MVPs, promedios de oro/daño/CS/visión, CS por minuto, winrate por campeón y por rol, contra cada rival de línea y con cada compañero.
 - **Historial** de partidas con detalle y capturas; se pueden editar y borrar.
 
